@@ -1,0 +1,21 @@
+{
+  "name": "rhino-sdk",
+  "displayName": "Rhino Health SDK",
+  "version": "0.2.0",
+  "description": "Expert guidance for writing Rhino Health Python SDK code. API reference, code generation, debugging, metrics, data harmonization, and working examples.",
+  "author": {
+    "name": "Rhino Health"
+  },
+  "repository": "https://github.com/RhinoHealth/agent-skills",
+  "license": "MIT",
+  "keywords": [
+    "rhino-health",
+    "federated-learning",
+    "sdk",
+    "healthcare",
+    "python"
+  ],
+  "skills": "./skills/",
+  "agents": "./agents/",
+  "hooks": "./hooks/hooks-cursor.json"
+}
