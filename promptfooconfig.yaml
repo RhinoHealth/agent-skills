@@ -1,0 +1,128 @@
+description: "Rhino SDK skill regression tests"
+
+providers:
+  - id: ollama:chat:gemma4:e4b
+    config:
+      temperature: 0.1
+      num_predict: 2048
+
+defaultTest:
+  options:
+    provider:
+      text:
+        id: ollama:chat:gemma4:e4b
+        config:
+          temperature: 0
+
+prompts:
+  - id: "skill-prompt"
+    raw: |
+      {{skill_content}}
+
+      User question: {{input}}
+
+tests:
+  # --- guide skill ---
+  - description: "guide: SDK session initialization"
+    vars:
+      skill_content: "file://skills/guide/SKILL.md"
+      input: "How do I initialize a Rhino Health session?"
+    assert:
+      - type: contains
+        value: "RhinoSession"
+      - type: icontains
+        value: "login"
+      - type: not-contains
+        value: "from rhino_health.endpoints"
+
+  - description: "guide: correct import paths"
+    vars:
+      skill_content: "file://skills/guide/SKILL.md"
+      input: "What is the correct import path for metrics?"
+    assert:
+      - type: contains
+        value: "rhino_health.lib.metrics"
+      - type: not-contains
+        value: "from rhino_health.metrics"
+
+  # --- write skill ---
+  - description: "write: Cox regression script"
+    vars:
+      skill_content: "file://skills/write/SKILL.md"
+      input: "Write a script to run Cox proportional hazards regression across two sites"
+    assert:
+      - type: icontains
+        value: "CoxPH"
+      - type: contains
+        value: "rhino_health"
+      - type: llm-rubric
+        value: "Response must include a Python code block with imports, session login, and metric execution"
+
+  # --- debug skill ---
+  - description: "debug: NotAuthenticatedError"
+    vars:
+      skill_content: "file://skills/debug/SKILL.md"
+      input: "I get a NotAuthenticatedError when running my code"
+    assert:
+      - type: icontains
+        value: "login"
+      - type: icontains
+        value: "password"
+
+  - description: "debug: wrong import path"
+    vars:
+      skill_content: "file://skills/debug/SKILL.md"
+      input: "ImportError: cannot import name 'Mean' from 'rhino_health.metrics'"
+    assert:
+      - type: contains
+        value: "rhino_health.lib.metrics"
+
+  # --- metrics skill ---
+  - description: "metrics: survival analysis recommendation"
+    vars:
+      skill_content: "file://skills/metrics/SKILL.md"
+      input: "Which metric should I use for survival analysis?"
+    assert:
+      - type: icontains
+        value: "KaplanMeier"
+      - type: icontains
+        value: "Cox"
+
+  - description: "metrics: basic statistics"
+    vars:
+      skill_content: "file://skills/metrics/SKILL.md"
+      input: "I need to compute the mean and count of a column across sites"
+    assert:
+      - type: icontains
+        value: "Mean"
+      - type: icontains
+        value: "Count"
+
+  # --- harmonize skill ---
+  - description: "harmonize: OMOP mention"
+    vars:
+      skill_content: "file://skills/harmonize/SKILL.md"
+      input: "How do I harmonize patient data to a common data model?"
+    assert:
+      - type: icontains
+        value: "OMOP"
+
+  # --- plan skill ---
+  - description: "plan: multi-step workflow"
+    vars:
+      skill_content: "file://skills/plan/SKILL.md"
+      input: "Plan a workflow to run EDA, then train-test split, then Cox regression across 3 sites"
+    assert:
+      - type: icontains
+        value: "phase"
+      - type: llm-rubric
+        value: "Response should describe a multi-step plan with clear ordering of operations"
+
+  # --- example skill ---
+  - description: "example: find Cox example"
+    vars:
+      skill_content: "file://skills/example/SKILL.md"
+      input: "Show me a working example of Cox regression"
+    assert:
+      - type: icontains
+        value: "cox"

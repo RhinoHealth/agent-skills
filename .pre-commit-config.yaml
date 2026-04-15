@@ -1,0 +1,38 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-json
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.17.2
+    hooks:
+      - id: markdownlint-cli2
+
+  - repo: local
+    hooks:
+      - id: validate-frontmatter
+        name: Validate SKILL.md frontmatter
+        language: python
+        additional_dependencies: [pyyaml]
+        entry: python scripts/validate_frontmatter.py
+        files: '(SKILL\.md|agents/.*\.md)$'
+        pass_filenames: false
+
+      - id: validate-json-configs
+        name: Validate JSON configs
+        language: python
+        entry: python scripts/validate_json_files.py
+        files: '\.(json)$'
+        pass_filenames: false
+
+      - id: check-context-sync
+        name: Check context/references sync
+        language: python
+        entry: python scripts/check_context_sync.py
+        files: '(context/|references/).*'
+        pass_filenames: false

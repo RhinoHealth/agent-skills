@@ -1,0 +1,30 @@
+config:
+  MD013: false
+  MD041: false
+  MD033: false
+  MD024:
+    siblings_only: true
+  MD026: false
+  # Existing content uses compact tables without spaces around pipes
+  MD060: false
+  # Many files have lists tight against surrounding content
+  MD032: false
+  # Code blocks sometimes appear tight to headings/content
+  MD031: false
+  # Reference files contain bare URLs
+  MD034: false
+  # Headings sometimes lack surrounding blank lines in dense reference docs
+  MD022: false
+  # Some fenced code blocks omit the language tag
+  MD040: false
+  # Existing tables lack surrounding blank lines
+  MD058: false
+  # Numbered lists intentionally skip/restart numbers across sections
+  MD029: false
+
+ignores:
+  - "node_modules/**"
+  - ".github/**"
+  - ".cursor/**"
+  - "tools/doc-sync/.cache/**"
+  - ".foragent/**"
