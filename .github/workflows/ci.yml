@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  lint:
+    name: Markdown lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npx markdownlint-cli2 "**/*.md" "#node_modules" "#.github"
+
+  validate:
+    name: Validate structure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - run: python scripts/validate_frontmatter.py
+      - run: python scripts/validate_json_files.py
+      - run: python scripts/check_file_refs.py
+      - run: python scripts/check_context_sync.py
+
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install pytest pyyaml
+      - run: pip install -r tools/doc-sync/requirements.txt
+      - run: pytest tests/ -v -m "not llm" --ignore=tests/test_skill_quality.py
+
+  prompt-eval:
+    name: LLM skill evaluation
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ai-action/setup-ollama@v2
+
+      - name: Cache Ollama model
+        uses: actions/cache@v4
+        with:
+          path: ~/.ollama
+          key: ollama-gemma4-e4b
+
+      - name: Pull model
+        run: ollama pull gemma4:e4b
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python deps
+        run: pip install pytest pyyaml deepeval ollama
+
+      - name: Run deepeval quality tests
+        run: pytest tests/test_skill_quality.py -v
+        env:
+          OLLAMA_BASE_URL: http://localhost:11434
+          DEEPEVAL_PER_ATTEMPT_TIMEOUT_SECONDS_OVERRIDE: "300"
+
+      - name: Run promptfoo eval
+        run: npx promptfoo eval -c promptfooconfig.yaml -j 1 --no-progress-bar
+        env:
+          OLLAMA_BASE_URL: http://localhost:11434
+
+      - name: Post promptfoo results as PR comment
+        if: always()
+        run: |
+          npx promptfoo eval -c promptfooconfig.yaml -j 1 --no-progress-bar -o output.json 2>/dev/null || true
+          if [ -f output.json ]; then
+            echo '### Promptfoo Eval Results' > comment.md
+            echo '```' >> comment.md
+            npx promptfoo eval -c promptfooconfig.yaml -j 1 --no-progress-bar --table 2>/dev/null >> comment.md || true
+            echo '```' >> comment.md
+            gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md || true
+          fi
+        env:
+          OLLAMA_BASE_URL: http://localhost:11434
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

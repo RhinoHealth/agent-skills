@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+
+tools/doc-sync/.cache/
+tools/doc-sync/reports/*.md
+!tools/doc-sync/reports/.gitkeep
+
+# CI / eval artifacts
+.deepeval
+.promptfoo/
+output.json
+.foragent/
